@@ -1,0 +1,17 @@
+# Data and results are never tracked
+data/
+output/
+*.csv
+*.parquet
+*.xlsx
+*.json
+*.png
+*.pdf
+*.tif
+*.tiff
+*.log
+.env
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,8 @@
+numpy==2.3.4
+pandas==2.3.3
+scipy==1.15.3
+statsmodels==0.14.6
+patsy==1.0.2
+matplotlib==3.10.8
+seaborn==0.13.2
+pyarrow==24.0.0
