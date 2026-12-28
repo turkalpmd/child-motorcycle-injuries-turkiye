@@ -80,3 +80,7 @@ The source files are in Turkish, and many variable names follow them.
 | `gozlenen`, `beklenen`, `fazla`, `rrr` | observed, expected, excess, observed/expected | `taban`, `egim`, `duz` | baseline, trend, no trend |
 | `otoyol`, `kapsam`, `park` | motorway, coverage, registered fleet | `donem`, `yillik` | period, per year |
 | `anahtar`, `deger`, `sayilar` | key, value, numbers | `karanlik`, `okul_donemi` | darkness, school term |
+
+## License
+
+The code is released under the MIT License (see `LICENSE`). The license does not cover the police records or the public statistics.
