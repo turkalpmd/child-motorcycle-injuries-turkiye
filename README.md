@@ -42,19 +42,19 @@ pip install -r requirements.txt
 | `01_ingest` to `04_driver_pairs` | Raw files to linked tables; crash, vehicle, and person layers; derived variables; driver pairs of 2-vehicle crashes | eTable 2 |
 | `05_checks`, `06_panel` | Record counts and linkage; province x month panel | |
 | `07_observed_expected` | Observed vs expected child casualties and deaths | Results text |
-| `08_license_reform` | 2016 change in the licensing age | eTable 18, eFigure 5 |
+| `08_license_reform` | 2016 change in the licensing age | eTable 18, eFigure 4 |
 | `09_at_fault` | Odds of being at fault, 6 fault definitions | Results text |
 | `10_negative_control` | Negative control for license status | Supplement text |
 | `11_police_coverage` | Police share of national counts | Supplement text |
 | `12_registrations_income` | New registrations; income by province | Text; input to script 23 |
 | `13_children_rates` | Casualties and deaths by age, sex, and role; rates by age and year | Table 1, eTable 5, Figure 1A |
-| `14_fault_age_carriers` | Fault by age; age of the rider carrying a child | eTables 20 and 23, eFigure 6 |
+| `14_fault_age_carriers` | Fault by age; age of the rider carrying a child | eTables 20 and 23, eFigure 5 |
 | `15_sex_role` | Sex and role | eTable 7 |
 | `16_passengers_single_age_fault` | Single year of age; fault definitions | eTables 16 and 21 |
-| `17_age_year_completeness` | Age x year counts; completeness of fields | Figure 2A, eFigure 4, eTable 2 |
+| `17_age_year_completeness` | Age x year counts; completeness of fields | Figure 2A, eFigure 3, eTable 2 |
 | `18_reform_by_license` | Licensing-age change by license status | eTable 19 |
-| `19_child_adult_roles_rates` | Roles, comparison with adults, severity, rate ratios, license status | eTables 3, 9-11, 13, 15, 19, and 22; eFigures 2 and 3 |
-| `20_clinical_description` | Timing, vehicle, license, place of death, provinces | Table 1, eTables 12, 14, 17, and 24, Figures 1B and 2B |
+| `19_child_adult_roles_rates` | Roles, comparison with adults, severity, rate ratios, license status | eTables 3, 9-11, 13, 15, 19, and 22; Figure 2B, eFigure 2 |
+| `20_clinical_description` | Timing, vehicle, license, place of death, provinces | Table 1, eTables 12, 14, 17, and 24, Figure 1B, eFigure 6 |
 | `21_all_child_deaths` | Child deaths in all crashes vs baseline trend | eTable 13 |
 | `22_motorways` | Administrative changes; analyses without motorways | eTable 1 |
 | `23_key_outcomes` | Counts, person-years, rates, and rate ratios; fleet; age x role | eTables 4, 6, and 8, Figure 3, eFigure 1 |

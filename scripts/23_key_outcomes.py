@@ -85,6 +85,8 @@ def temel_sonuclar(k, n, lg):
     grup = [("kz_tum", "Casualties", "All children", k.yas.gt(0), False),
             ("kz_s16alti", "Casualties", "Riders younger than 16 y", k.rg.eq("s16alti"), False),
             ("kz_s1617", "Casualties", "Riders aged 16-17 y", k.rg.eq("s1617"), False),
+            ("kz_s1617_var", "Casualties", "Riders aged 16-17 y, licensed", k.rg.eq("s1617") & k.belge.eq("Var"), False),
+            ("kz_s1617_yok", "Casualties", "Riders aged 16-17 y, no license", k.rg.eq("s1617") & k.belge.eq("Yok"), False),
             ("kz_yolcu", "Casualties", "Passengers, any vehicle", k.rg.eq("yolcu"), False),
             ("kz_yaya", "Casualties", "Pedestrians", k.rg.eq("yaya"), False),
             ("olu_tum", "Deaths", "All children", k.yas.gt(0), True),
@@ -179,40 +181,54 @@ def sekil_yas_rol(c):
 
 
 def sekil_ozet():
-    """Figure 3: forest plot of the key rate ratios."""
+    """Figure 3: annual numbers and rate ratios for casualties and deaths."""
+    from matplotlib.lines import Line2D
     tm = pd.read_csv(TABLES / "t_je_temel.csv").set_index("anahtar")
-    park = lambda a: dict(rr=S[f"je_rr_{a}_park"], alt=S[f"je_rr_{a}_park_alt"], ust=S[f"je_rr_{a}_park_ust"])
-    sat = [("Casualties", None), ("All children, per population", tm.loc["kz_tum"]),
-           ("All children, per registered motorcycle", park("kz")), ("Riders younger than 16 y", tm.loc["kz_s16alti"]),
-           ("Riders aged 16-17 y", tm.loc["kz_s1617"]), ("Passengers", tm.loc["kz_yolcu"]), ("Pedestrians", tm.loc["kz_yaya"]),
-           ("Deaths", None), ("All children, per population", tm.loc["olu_tum"]),
-           ("All children, per registered motorcycle", park("olu")), ("At the scene", tm.loc["olu_olay"]),
-           ("Within 30 d in a health facility", tm.loc["olu_saglik"]), ("Riders younger than 16 y", tm.loc["olu_s16alti"]),
-           ("Riders aged 16-17 y, licensed", tm.loc["olu_s1617_var"]), ("Riders aged 16-17 y, no license", tm.loc["olu_s1617_yok"]),
-           ("Passengers", tm.loc["olu_yolcu"]), ("Pedestrians", tm.loc["olu_yaya"])]
+    park = lambda a: dict(rr=S[f"je_rr_{a}_park"], alt=S[f"je_rr_{a}_park_alt"], ust=S[f"je_rr_{a}_park_ust"],
+                          c0=tm.c0[f"{a}_tum"], c1=tm.c1[f"{a}_tum"])
     makale_stili()
-    fig, ax = plt.subplots(figsize=(170 / 25.4, 95 / 25.4))
-    renk, y = "#0072B2", len(sat)
-    for ad, r in sat:
-        y -= 1
+    g = lambda k: tm.loc[k]
+    sat = [("Casualties", None), ("All children, per population", g("kz_tum")),
+           ("All children, per registered motorcycle", park("kz")),
+           ("Riders aged 16-17 y, licensed", g("kz_s1617_var")), ("Riders aged 16-17 y, no license", g("kz_s1617_yok")), ("Riders younger than 16 y", g("kz_s16alti")),
+           ("Passengers", g("kz_yolcu")), ("Pedestrians", g("kz_yaya")),
+           ("Deaths", None), ("All children, per population", g("olu_tum")),
+           ("All children, per registered motorcycle", park("olu")),
+           ("Riders aged 16-17 y, licensed", g("olu_s1617_var")), ("Riders aged 16-17 y, no license", g("olu_s1617_yok")),
+           ("Riders younger than 16 y", g("olu_s16alti")), ("Passengers", g("olu_yolcu")), ("Pedestrians", g("olu_yaya")),
+           ("At the scene", g("olu_olay")), ("Within 30 d in a health facility", g("olu_saglik"))]
+    fig = plt.figure(figsize=(170 / 25.4, 108 / 25.4)); n = len(sat)
+    z = fig.add_axes([0, .115, 1, .80]); z.set(xlim=(0, 1), ylim=(-.6, n - .4)); z.axis("off")
+    ax = fig.add_axes([.52, .115, .29, .80]); ax.patch.set_alpha(0)
+    X0, X1, XR = .415, .5, .995
+    kw = dict(va="center", fontsize=ETIKET_PT)
+    ust = dict(va="bottom", fontsize=ETIKET_PT, fontweight="bold")
+    z.text((X0 + X1) / 2 - .02, n + .35, "No. per year", ha="center", **ust)
+    z.text(X0, n - .45, "2015-2019", ha="right", **ust); z.text(X1, n - .45, "2023-2025", ha="right", **ust)
+    z.text(XR, n - .45, "Rate ratio (95% CI)", ha="right", **ust)
+    j = 0
+    for i, (ad, r) in enumerate(sat):
+        y = n - 1 - i
         if r is None:
-            renk = "#0072B2" if ad == "Casualties" else "#D55E00"
-            ax.text(0.0, y, ad, transform=ax.get_yaxis_transform(), fontweight="bold", va="center", ha="left", fontsize=7.5)
-            continue
-        ax.plot([r["alt"], r["ust"]], [y, y], color=renk, lw=1.1)
-        ax.plot(r["rr"], y, "s" if "motorcycle" in ad else "o", color=renk, ms=3.5,
-                mfc="white" if "motorcycle" in ad else renk)
-        ax.text(0.02, y, ad, transform=ax.get_yaxis_transform(), va="center", ha="left", fontsize=ETIKET_PT)
-        ax.text(1.02, y, f"{r['rr']:.2f} ({r['alt']:.2f}-{r['ust']:.2f})", transform=ax.get_yaxis_transform(), va="center", ha="left",
-                fontsize=ETIKET_PT)
-    ax.text(1.02, len(sat) - 1, "Rate ratio (95% CI)", transform=ax.get_yaxis_transform(), va="center", ha="left", fontweight="bold",
-            fontsize=7.5)
-    ax.axvline(1, color="#666666", lw=.6, ls="--")
-    ax.set_xscale("log"); ax.set_xlim(0.05, 11); ax.set_ylim(-0.7, len(sat) - 0.4)
-    ax.set_xticks([0.5, 1, 2, 4, 8]); ax.set_xticklabels(["0.5", "1", "2", "4", "8"]); ax.minorticks_off()
-    ax.spines["bottom"].set_bounds(0.4, 11); ax.spines["left"].set_visible(False); ax.set_yticks([])
-    ax.set_xlabel("Rate ratio, 2023-2025 vs 2015-2019 (logarithmic scale)",
-                  x=(np.log(0.4 * 11) / 2 - np.log(0.05)) / np.log(11 / 0.05))   # center of the data axis
+            renk, olum, j = ("#0072B2", False, 0) if ad == "Casualties" else ("#D55E00", True, 0)
+            z.text(.008, y, ad, va="center", fontsize=7.5, fontweight="bold", color=renk); continue
+        if j % 2 == 0: z.axhspan(y - .5, y + .5, color="#F5F5F5", lw=0)
+        j += 1
+        park = "motorcycle" in ad and "registered" in ad
+        z.text(.024, y, ad, **kw)
+        f = "{:.1f}" if olum else "{:,.0f}"
+        z.text(X0, y, f.format(r["c0"] / 5), ha="right", **kw); z.text(X1, y, f.format(r["c1"] / 3), ha="right", **kw)
+        z.text(XR, y, f"{r['rr']:.2f} ({r['alt']:.2f}-{r['ust']:.2f})", ha="right", **kw)
+        ax.plot([r["alt"], r["ust"]], [y, y], color=renk, lw=1.2)
+        ax.plot(r["rr"], y, "s" if park else "o", color=renk, ms=4, mfc="white" if park else renk)
+    ax.axvline(1, color="#666666", lw=.6, ls="--", zorder=0)
+    ax.set_xscale("log", base=2); ax.set(xlim=(.35, 26), ylim=(-.6, n - .4)); t = [.5, 1, 2, 4, 8, 16]
+    ax.set_xticks(t); ax.set_xticklabels([f"{x:g}" for x in t]); ax.minorticks_off(); ax.set_yticks([])
+    ax.spines[["left", "top", "right"]].set_visible(False)
+    ax.set_xlabel("Rate ratio, 2023-2025 vs 2015-2019 (log scale)")
+    fig.legend(handles=[Line2D([], [], ls="", marker="o", color="#666666", ms=4, label="Per child population"),
+                        Line2D([], [], ls="", marker="s", color="#666666", mfc="white", ms=4, label="Per registered motorcycle")],
+               loc="lower left", bbox_to_anchor=(.0, .01), ncol=2, frameon=False, handletextpad=.2, columnspacing=1.2)
     genislik_sabitle(fig, 170.5)
     save_fig(fig, "figure_3", dpi=600)
     fig.savefig(FIGURES / "figure_3.pdf", bbox_inches="tight")

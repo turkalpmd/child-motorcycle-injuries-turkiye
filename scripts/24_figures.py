@@ -50,7 +50,7 @@ def log_y(ax, ticks):
 S_ = lambda: pd.read_csv(TABLES / "t_jt_sayilar.csv").set_index("anahtar").deger
 
 
-def efigure_4():
+def efigure_3():
     """Child casualties by single year of age and year."""
     v = T("jf_cocuk_yas_yil")
     fig = plt.figure(figsize=(GEN, 80 * MM))
@@ -72,7 +72,7 @@ def efigure_4():
     cb.set_ticklabels(["50", "100", "200", "500", "1,000", "2,000", "5,000", "10,000"])
     cb.ax.tick_params(labelsize=6, width=.5, length=2); cb.outline.set_linewidth(.4)
     cb.set_label("Child casualties per year (log scale)", fontsize=6.5, labelpad=2)
-    kaydet(fig, "efigure_4")
+    kaydet(fig, "efigure_3")
 
 
 def efigure_2():
@@ -116,93 +116,82 @@ def efigure_2():
     kaydet(fig, "efigure_2")
 
 
+ROLLER = [("s1617", "Riders 16-17 y", OI["yesil"]), ("yolcu", "Passengers", OI["siyah"]),
+          ("yaya", "Pedestrians", OI["turuncu"]), ("s16alti", "Riders <16 y", OI["mor"])]
+ISARET = dict(s1617="o", yolcu="s", yaya="^", s16alti="D")     # distinct in grayscale
+
+
+def bant(ax, yazi=False):
+    """Shaded bands for the periods compared."""
+    for a, b in [(2014.5, 2019.5), (2022.5, 2025.5)]:
+        ax.axvspan(a, b, color="#EFEFEF", lw=0, zorder=0)
+        if yazi:
+            ax.text((a + b) / 2, 1.015, f"{a + .5:.0f}-{b - .5:.0f}", transform=ax.get_xaxis_transform(), ha="center", va="bottom",
+                    fontsize=ETIKET_PT, color=OI["gri"])
+    ax.spines[["top", "right"]].set_visible(False)
+
+
+def harf(fig, x, y, h):
+    """Panel letter."""
+    fig.text(x, y, h, fontsize=9, fontweight="bold", va="top")
+
+
 def figure_1():
     """Casualties per 100,000 children (A) by age group, motorcycle-involved and other crashes, and (B) by role."""
-    o = T("jp_oran")
-    rh = T("jk_rol_hiz").set_index("yil")
-    fig, (a, c) = plt.subplots(1, 2, figsize=(GEN, 72 * MM))
-    fig.subplots_adjust(left=.085, right=.9, bottom=.15, top=.93, wspace=.42)
-    gr = [("15-17", "15-17 y", "kirmizi"), ("10-14", "10-14 y", "turuncu"), ("5-9", "5-9 y", "mor"), ("0-4", "1-4 y", "mavi")]
-    for g, ad, r in gr:
+    o, rh = T("jp_oran"), T("jk_rol_hiz").set_index("yil")
+    fig = plt.figure(figsize=(170 * MM, 100 * MM))
+    sol = fig.add_gridspec(2, 2, left=.075, right=.555, bottom=.115, top=.865, hspace=.32, wspace=.16)
+    ilk = None
+    for i, (g, ad) in enumerate([("15-17", "15-17 y"), ("10-14", "10-14 y"), ("5-9", "5-9 y"), ("0-4", "1-4 y")]):
+        ax = fig.add_subplot(sol[i // 2, i % 2], sharex=ilk, sharey=ilk); ilk = ilk or ax
         z = o[o.yas_grubu == g].set_index("yil")
-        a.plot(z.index, z.moto_100k, "o-", color=OI[r], ms=2.2, lw=1.3)
-        a.plot(z.index, z.diger_100k, color=OI[r], lw=1.0, ls=(0, (3, 1.5)))
-        a.text(2025.4, z.moto_100k.iloc[-1], ad, color=OI[r], fontsize=ETIKET_PT, va="center", fontweight="bold")
-    a.legend(handles=[Line2D([], [], color=OI["gri"], marker="o", ms=2.2, lw=1.3, label="Motorcycle-involved crashes"),
-                      Line2D([], [], color=OI["gri"], lw=1.0, ls=(0, (3, 1.5)), label="Other crashes")],
-             loc="upper left", frameon=False)
-    a.set_ylabel("Casualties per 100,000 children in the age group")
-    roller = [("s1617", "Riders 16-17 y", "yesil"), ("yolcu", "Passengers", "siyah"), ("yaya", "Pedestrians", "gri"),
-              ("s16alti", "Riders <16 y", "gokmavi")]
-    for rg, ad, r in roller:
-        c.plot(rh.index, rh[rg], "o-", color=OI[r], ms=2.2, lw=1.3)
-        c.text(2025.4, rh[rg].iloc[-1], ad, color=OI[r], fontsize=ETIKET_PT, va="center", fontweight="bold")
-    c.set_ylabel("Casualties in motorcycle-involved crashes\nper 100,000 children")
-    for ax, lim, tk in [(a, (4, 700), [5, 10, 20, 50, 100, 200, 500]), (c, (2, 80), [2, 5, 10, 20, 50])]:
-        ax.set_yscale("log"); ax.set_ylim(*lim)
-        ax.yaxis.set_major_locator(mpl.ticker.FixedLocator(tk)); ax.yaxis.set_minor_locator(mpl.ticker.NullLocator())
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda v_, _: f"{v_:g}"))
-        ax.axvline(2019.5, color=OI["gri"], lw=.6, ls=":")
-        ax.set_xlim(2012.6, 2025.3); ax.set_xticks(range(2013, 2026, 2)); ax.set_xlabel("Year")
-        ax.spines["right"].set_visible(False)
-    etiket([a, c], -0.2, 1.06)
+        bant(ax, i < 2)
+        ax.plot(z.index, z.diger_100k, color=OI["gri"], lw=1.2, ls=(0, (3, 1.5)))
+        ax.plot(z.index, z.moto_100k, "o-", color=OI["mavi"], ms=2.4, lw=1.4)
+        for s, r in [("moto_100k", OI["mavi"]), ("diger_100k", OI["gri"])]:
+            ax.text(2025.7, z[s].loc[2025], f"{z[s].loc[2025]:.0f}", color=r, fontsize=ETIKET_PT, va="center", fontweight="bold")
+        ax.set_title(ad, fontsize=7.5, fontweight="bold", loc="left", pad=11 if i < 2 else 3)
+        ax.set_ylim(0, 500); ax.set_xlim(2012.5, 2025.5); ax.set_xticks([2013, 2017, 2021, 2025])
+        ax.tick_params(labelbottom=i > 1, labelleft=i % 2 == 0)
+        if i > 1: ax.set_xlabel("Year")
+    fig.text(.008, .5, "Casualties per 100,000 children in the age group", rotation=90, va="center", fontsize=plt.rcParams["axes.labelsize"])
+    fig.legend(handles=[Line2D([], [], color=OI["mavi"], marker="o", ms=2.4, lw=1.4, label="Motorcycle-involved crashes"),
+                        Line2D([], [], color=OI["gri"], lw=1.2, ls=(0, (3, 1.5)), label="Other crashes")],
+               loc="upper left", bbox_to_anchor=(.065, 1.0), ncol=2, frameon=False)
+    c = fig.add_axes([.665, .115, .2, .75]); bant(c, True)
+    for rg, ad, r in ROLLER:
+        c.plot(rh.index, rh[rg], ISARET[rg] + "-", color=r, ms=3, lw=1.3)
+        c.text(2025.8, rh[rg].loc[2025], ad, color=r, fontsize=ETIKET_PT, va="center", fontweight="bold")
+    c.set_ylim(0, 60); c.set_xlim(2012.5, 2025.5); c.set_xticks([2013, 2017, 2021, 2025]); c.set_xlabel("Year")
+    c.set_ylabel("Casualties in motorcycle-involved crashes\nper 100,000 children aged 1-17 y", linespacing=1.3)
+    harf(fig, .008, .985, "A"); harf(fig, .59, .985, "B")
     kaydet(fig, "figure_1", sabit_mm=170.5)
 
 
 def figure_2():
-    """(A) Child deaths by role and year; (B) casualties by hour of the crash, 2023-2025."""
-    v = T("jf_cocuk_yas_yil")
-    v = v[v.yil >= 2015].groupby(["yil", "rg"]).olu.sum().unstack(fill_value=0)
-    sa = T("jk_saat").set_index("saat")
-    roller = [("s16alti", "Riders <16 y", "gokmavi"), ("s1617", "Riders 16-17 y", "yesil"), ("yolcu", "Passengers", "siyah"),
-              ("yaya", "Pedestrians", "gri")]
-    fig, (a, c) = plt.subplots(1, 2, figsize=(GEN, 72 * MM))
-    fig.subplots_adjust(left=.075, right=.98, bottom=.27, top=.93, wspace=.3)
-    for rg, ad, r in roller:
-        a.plot(v.index, v[rg], "o-", color=OI[r], ms=2.2, lw=1.3)
-    if "diger" in v:
-        a.plot(v.index, v["diger"], "o", color="#AAAAAA", ms=1.8, lw=1.0, ls=(0, (1, 1.2)))
-    a.set_ylim(0, None)
-    a.set_xticks(range(2015, 2026, 2)); a.set_xlim(2014.6, 2025.4); a.set_xlabel("Year")
-    a.set_ylabel("Child deaths per year,\nmotorcycle-involved crashes")
-    a.axvline(2019.5, color=OI["gri"], lw=.6, ls=":")
-    for rg, ad, r in roller:
-        c.plot(sa.index, sa[rg], "o-", color=OI[r], ms=1.8, lw=1.1)
-    c.plot(sa.index, sa["ref_2554"], color=OI["turuncu"], lw=1.3, ls=(0, (3, 1.5)))
-    c.set_xticks(range(0, 24, 3)); c.set_xticklabels([f"{h:02d}" for h in range(0, 24, 3)]); c.set_xlim(-.5, 23.5)
-    c.set_xlabel("Hour of crash"); c.set_ylabel("Casualties, % of the group, 2023-2025")
-    c.set_ylim(0, None)
-    h = [Line2D([], [], color=OI[r], marker="o", ms=2.2, lw=1.3, label=ad) for _, ad, r in roller] + \
-        [Line2D([], [], color="#AAAAAA", marker="o", ms=1.8, lw=1.0, ls=(0, (1, 1.2)), label="Other (panel A)"),
-         Line2D([], [], color=OI["turuncu"], lw=1.3, ls=(0, (3, 1.5)), label="Riders aged 25-54 y (panel B)")]
-    fig.legend(handles=h, loc="lower center", ncol=6, frameon=False, bbox_to_anchor=(.5, .0),
-               handlelength=1.4, columnspacing=1.2)
-    etiket([a, c], -0.17, 1.06)
+    """(A) Child deaths by role and year; (B) injured or killed riders aged 16-17 years by license status and year."""
+    v = T("jf_cocuk_yas_yil"); v = v[v.yil >= 2015].groupby(["yil", "rg"]).olu.sum().unstack(fill_value=0)
+    e = T("jt_ehliyet").set_index("yil").loc[2015:]
+    e = pd.DataFrame({k: e[f"y16_{k}"] + e[f"y17_{k}"] for k in ("var", "yok")})
+    fig, (a, c) = plt.subplots(1, 2, figsize=(170 * MM, 74 * MM))
+    fig.subplots_adjust(left=.075, right=.875, bottom=.14, top=.9, wspace=.75)
+    for rg, ad, r in ROLLER:
+        a.plot(v.index, v[rg], "-", color=r, lw=.9, alpha=.8); a.plot(v.index, v[rg], ISARET[rg], color=r, ms=3.4)
+        a.text(2025.8, v[rg].loc[2025], ad, color=r, fontsize=ETIKET_PT, va="center", fontweight="bold")
+    a.set_ylim(0, 90); a.set_ylabel("Child deaths per year,\nmotorcycle-involved crashes", linespacing=1.3)
+    c.plot(e.index, e["var"], "o-", color=OI["yesil"], ms=3.2, lw=1.4)
+    c.plot(e.index, e["yok"], "o--", color=OI["yesil"], ms=3.2, lw=1.4, mfc="white")
+    for s, ad in [("var", "Licensed"), ("yok", "No license")]:
+        c.text(2025.8, e[s].loc[2025], ad, color=OI["yesil"], fontsize=ETIKET_PT, va="center", fontweight="bold")
+    c.set_ylim(0, 9000); c.yaxis.set_major_formatter(lambda y, _: f"{y:,.0f}")
+    c.set_ylabel("Casualties per year,\nmotorcycle riders aged 16-17 y", linespacing=1.3)
+    for ax in (a, c):
+        bant(ax, True); ax.set_xlim(2014.5, 2025.5); ax.set_xticks(range(2015, 2026, 2)); ax.set_xlabel("Year")
+    harf(fig, .008, .985, "A"); harf(fig, .515, .985, "B")
     kaydet(fig, "figure_2", sabit_mm=170.5)
 
 
-def efigure_3():
-    """Injured or killed riders aged 16-17 years by license status."""
-    e = T("jt_ehliyet").set_index("yil")
-    fig, a = plt.subplots(figsize=(GEN * .55, 62 * MM))
-    fig.subplots_adjust(left=.17, right=.97, bottom=.2, top=.93)
-    sat = [("yok", "No license", "kirmizi", "o-"), ("var", "Licensed", "mavi", "s-"), ("bilinmiyor", "Status unknown", "gri", "^:")]
-    h = []
-    for k, ad, r, st in sat:
-        y = e[f"y16_{k}"] + e[f"y17_{k}"]
-        a.plot(e.index, y, st, color=OI[r], ms=2.4, lw=1.3)
-        h.append(Line2D([], [], color=OI[r], marker=st[0], ls=st[1:], ms=2.4, lw=1.3, label=ad))
-    a.axvline(2015.5, color=OI["siyah"], lw=.8, ls="--")
-    h.append(Line2D([], [], color=OI["siyah"], lw=.8, ls="--", label="Licensing age lowered to 16 y"))
-    a.set_ylim(0, None)
-    a.set_xticks(range(2013, 2026, 2)); a.set_xlim(2012.6, 2025.4); a.set_xlabel("Year")
-    a.set_ylabel("Injured or killed motorcycle riders\naged 16-17 y per year")
-    a.yaxis.set_major_formatter(FuncFormatter(lambda v_, _: f"{v_:,.0f}"))
-    a.legend(handles=h, loc="upper left", bbox_to_anchor=(.28, 1.0), fontsize=6.3, frameon=False)
-    kaydet(fig, "efigure_3")
-
-
-def efigure_6():
+def efigure_5():
     """Odds ratio of being at fault by driver age."""
     ye = T("hj_kusur_toplam"); ye = ye[ye.model.str.startswith("toplam")].drop(columns="model")
     fig, c = plt.subplots(figsize=(GEN * .55, 68 * MM))
@@ -221,10 +210,10 @@ def efigure_6():
     c.set_xlim(-.5, len(sira) - .5)
     c.set_xlabel("Driver age, y"); c.set_ylabel("Odds ratio of being at fault\n(reference, 35-54 y)")
     c.legend(loc="upper center", fontsize=6.2)
-    kaydet(fig, "efigure_6")
+    kaydet(fig, "efigure_5")
 
 
-def efigure_5():
+def efigure_4():
     """2016 change in the licensing age: event study and share of licensed riders."""
     ev = T("reform_olay")
     fs = T("reform_ilk_asama")
@@ -246,7 +235,21 @@ def efigure_5():
     b.legend(loc="upper left", bbox_to_anchor=(.28, 1))
     fig.tight_layout()
     etiket(ax, -0.3, 1.1)
-    kaydet(fig, "efigure_5")
+    kaydet(fig, "efigure_4")
+
+
+def efigure_6():
+    """Casualties by hour of the crash, 2023-2025."""
+    sa = T("jk_saat").set_index("saat")
+    fig, c = plt.subplots(figsize=(GEN * .75, 74 * MM))
+    fig.subplots_adjust(left=.12, right=.7, bottom=.17, top=.95)
+    for rg, ad, r in ROLLER:
+        c.plot(sa.index, sa[rg], ISARET[rg] + "-", color=r, ms=2.6, lw=1.1, label=ad)
+    c.plot(sa.index, sa["ref_2554"], color=OI["mavi"], lw=1.4, ls=(0, (3, 1.5)), label="Riders 25-54 y")
+    c.set_xticks(range(0, 24, 3)); c.set_xticklabels([f"{h:02d}" for h in range(0, 24, 3)]); c.set_xlim(-.5, 23.5)
+    c.set_xlabel("Hour of crash"); c.set_ylabel("Casualties, % of the group, 2023-2025"); c.set_ylim(0, None)
+    c.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False)
+    kaydet(fig, "efigure_6")
 
 
 if __name__ == "__main__":

@@ -35,6 +35,16 @@ def main():
             v[f"{h}_{c}"] = P.loc[h, c]
     v["oy_cocuk_fark_max"] = max(abs(v["oy_P3a_fark_pct"]), abs(v["oy_P3b_fark_pct"]))
 
+    # rate ratios by age group (Figure 1 legend); riders with unknown license status (Figure 2 legend)
+    for g, z in T("jp_oran").groupby("yas_grubu"):
+        z = z.set_index("yil")
+        rate = lambda a, b: z.moto.loc[a:b].sum() / z.nufus.loc[a:b].sum()
+        v[f"jp_yas_kat_{g.replace('-', '_').replace('<', 'lt')}"] = rate(2023, 2025) / rate(2015, 2019)
+    z = T("jk_ehliyet_donem").query("rg == 's1617' and ehliyet == 'bilinmiyor'")
+    v["jk_eh_s1617_bilinmiyor_kz"], v["jk_eh_s1617_bilinmiyor_olu"] = z.kazazede.sum(), z.olu.sum()
+    # passengers who died: age of the rider not recorded
+    v["jk_op_yolcu_tasiyan_eksik_pct"] = 100 - sum(v[f"jk_op_yolcu_tasiyan_{g}_pct"] for g in ("lt18", "18_24", "25_64", "65p"))
+
     # 2016 licensing-age change
     r = T("reform_ddd").iloc[0]
     v.update(r1_irr=r.irr, r1_alt=r.alt95, r1_ust=r.ust95)
